@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>현미경 효과</title>
+    <style>
+        /* 기본 스타일 설정 */
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background-color: #f0f0f0;
+            color: #333;
+            line-height: 1.8;
+        }
+
+        /* 배경 콘텐츠를 담을 컨테이너 */
+        .background-content {
+            padding: 40px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: #1a73e8;
+        }
+
+        /* 현미경 효과를 구현할 오버레이 */
+        #microscope-overlay {
+            /* 화면 전체를 덮도록 설정 */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            
+            /* 마우스 커서를 잡는 모양으로 변경 */
+            cursor: grab;
+
+            /* 이 부분이 핵심! 원형 그라데이션으로 마스크 효과를 만듭니다. */
+            /* 원의 중심부는 투명, 그 외부는 반투명한 검은색으로 처리 */
+            background: radial-gradient(
+                circle 100px at center, /* 100px 크기의 원 */
+                transparent 100px,     /* 원 안쪽은 투명 */
+                rgba(0, 0, 0, 0.85) 101px /* 원 바깥쪽은 검은색 */
+            );
+        }
+
+        /* 컨트롤 버튼 스타일 */
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .controls button {
+            background-color: #1a73e8;
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .controls button:hover {
+            background-color: #1558b3;
+        }
+        
+        .controls button:active {
+            transform: scale(0.9);
+        }
+
+        .controls span {
+            font-weight: 500;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="background-content">
+        <h1>현미경 효과 테스트</h1>
+        <p>이곳에 보이는 동그란 원을 마우스로 클릭하여 드래그하면 원하는 위치로 이동시킬 수 있습니다. 하단의 '+' 와 '-' 버튼을 사용하여 원의 크기를 조절해 보세요.</p>
+        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+        <p>Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis sollicitudin mauris. Integer in mauris eu nibh euismod gravida. Duis ac tellus et risus vulputate vehicula. Donec lobortis risus a elit. Etiam tempor. Ut ullamcorper, ligula eu tempor congue, eros est euismod turpis, id tincidunt sapien risus a quam. Maecenas fermentum consequat mi. Donec fermentum. Pellentesque malesuada nulla a mi. Duis sapien sem, aliquet nec, commodo eget, consequat quis, neque. Aliquam faucibus, elit ut dictum aliquet, felis nisl adipiscing sapien, sed malesuada diam lacus eget erat. Cras mollis scelerisque nunc. Nullam arcu. Aliquam consequat.</p>
+    </div>
+
+    <div id="microscope-overlay"></div>
+
+    <div class="controls">
+        <button id="zoom-out" title="크기 축소">-</button>
+        <span>원 크기 조절</span>
+        <button id="zoom-in" title="크기 확대">+</button>
+    </div>
+
+    <script>
+        // 필요한 HTML 요소들을 가져옵니다.
+        const overlay = document.getElementById('microscope-overlay');
+        const zoomInBtn = document.getElementById('zoom-in');
+        const zoomOutBtn = document.getElementById('zoom-out');
+
+        // 상태 변수 초기화
+        let isDragging = false; // 드래그 중인지 확인하는 변수
+        let circleRadius = 100; // 원의 반지름 (초기값 100px)
+        let currentX = window.innerWidth / 2; // 원의 현재 X 좌표
+        let currentY = window.innerHeight / 2; // 원의 현재 Y 좌표
+
+        // 원의 위치와 크기에 따라 오버레이의 배경 스타일을 업데이트하는 함수
+        function updateOverlay() {
+            // radial-gradient CSS를 동적으로 생성하여 적용합니다.
+            overlay.style.background = `radial-gradient(
+                circle ${circleRadius}px at ${currentX}px ${currentY}px,
+                transparent ${circleRadius}px,
+                rgba(0, 0, 0, 0.85) ${circleRadius + 1}px
+            )`;
+        }
+
+        // --- 이벤트 리스너 설정 ---
+
+        // 1. 마우스를 눌렀을 때
+        overlay.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            overlay.style.cursor = 'grabbing'; // 마우스 커서를 잡는 중인 모양으로 변경
+        });
+
+        // 2. 마우스를 움직일 때
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                // 마우스의 현재 위치로 원의 좌표를 업데이트
+                currentX = e.clientX;
+                currentY = e.clientY;
+                updateOverlay(); // 스타일 업데이트 함수 호출
+            }
+        });
+
+        // 3. 마우스 버튼을 뗐을 때
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+            overlay.style.cursor = 'grab'; // 마우스 커서를 원래 모양으로 복원
+        });
+
+        // 4. 확대(+) 버튼 클릭 시
+        zoomInBtn.addEventListener('click', () => {
+            circleRadius += 15; // 반지름 15px 증가
+            updateOverlay();
+        });
+        
+        // 5. 축소(-) 버튼 클릭 시
+        zoomOutBtn.addEventListener('click', () => {
+            // 원의 크기가 너무 작아지지 않도록 최소 크기를 30px로 제한
+            if (circleRadius > 30) {
+                circleRadius -= 15; // 반지름 15px 감소
+                updateOverlay();
+            }
+        });
+
+        // 페이지 로드 시 초기 현미경 위치 설정
+        updateOverlay();
+    </script>
+
+</body>
+</html>
